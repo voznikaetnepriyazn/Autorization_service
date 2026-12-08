@@ -15,9 +15,7 @@ var (
 )
 
 type UserSaver interface {
-	SaveUser(ctx context.Context,
-		email string,
-		passHash []byte) (uid uuid.UUID, err error)
+	SaveUser(ctx context.Context, email string, passHash []byte) (uid uuid.UUID, err error)
 }
 
 type UserProvider interface {

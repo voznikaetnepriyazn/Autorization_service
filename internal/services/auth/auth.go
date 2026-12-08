@@ -78,17 +78,14 @@ func (a *Auth) Login(ctx context.Context, email string, password string, appID i
 
 	user, err := a.userProvider.User(ctx, email)
 	if err != nil {
-		// Твой код обработки ошибки пользователя...
 		return "", fmt.Errorf("%s: %w", op, err)
 	}
 
-	// Проверка пароля...
 	if err := bcrypt.CompareHashAndPassword(user.PassHash, []byte(password)); err != nil {
 		a.log.Info("invalid credentials", sl.Err(err))
 		return "", fmt.Errorf("%s: %w", op, ErrInvalidCredentials)
 	}
 
-	// Получаем данные приложения из базы
 	app, err := a.appProvider.App(ctx, appID)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", op, err)

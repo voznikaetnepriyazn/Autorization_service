@@ -130,7 +130,7 @@ func (s *serverAPI) ValidateToken(ctx context.Context,
 
 	return &Autorization_servise.ValidateTokenResponse{
 		UserId: userUUID.String(),
-		Email:  email, // <-- Теперь генерируется из обновленного прото-файла
-		Role:   role,  // <-- Теперь генерируется из обновленного прото-файла
+		Email:  email,
+		Role:   role,
 	}, nil
 }
