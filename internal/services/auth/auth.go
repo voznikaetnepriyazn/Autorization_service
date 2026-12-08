@@ -38,7 +38,7 @@ type UserSaver interface {
 type UserProvider interface {
 	User(ctx context.Context, email string) (models.User, error)
 	IsAdmin(ctx context.Context, userID uuid.UUID) (bool, error)
-	GetUserByID(ctx context.Context, userID uuid.UUID) (models.User, error) // Добавляем метод для получения пользователя по ID
+	GetUserByID(ctx context.Context, userID uuid.UUID) (models.User, error)
 }
 
 type AppProvider interface {
@@ -167,7 +167,8 @@ func (a *Auth) IsAdmin(ctx context.Context, userID uuid.UUID) (bool, error) {
 	return adm, nil
 }
 
-func (a *Auth) ValidateToken(ctx context.Context, tokenString string) (uuid.UUID, error) {
+// ИСПРАВЛЕНО: Теперь возвращаем uid, email и role
+func (a *Auth) ValidateToken(ctx context.Context, tokenString string) (uuid.UUID, string, string, error) {
 	const op = "auth.ValidateToken"
 
 	log := a.log.With(
@@ -175,13 +176,30 @@ func (a *Auth) ValidateToken(ctx context.Context, tokenString string) (uuid.UUID
 	)
 	log.Info("validating token")
 
-	// Просто вызываем хелпер, передавая ему секрет, лежащий в самом сервисе
+	// 1. Валидируем токен и получаем ID
 	uid, err := jwtt.ValidateToken(tokenString, a.jwtSecret)
 	if err != nil {
 		log.Error("token validation failed", sl.Err(err))
-		return uuid.Nil, fmt.Errorf("%s: %w", op, err)
+		return uuid.Nil, "", "", fmt.Errorf("%s: %w", op, err)
 	}
 
-	log.Info("token is valid", slog.String("uid", uid.String()))
-	return uid, nil
+	// 2. Достаем пользователя из базы данных по полученному ID, чтобы узнать его актуальную почту и роль
+	user, err := a.userProvider.GetUserByID(ctx, uid)
+	if err != nil {
+		log.Error("failed to get user by id after token validation", sl.Err(err))
+		// Если в токене была зашита роль, можно парсить claims. Но поход в БД надежнее:
+		return uid, "", "", nil
+	}
+
+	// Определяем строковое представление роли (например, на основе флага IsAdmin)
+	role := "buyer"
+	isAdmin, err := a.userProvider.IsAdmin(ctx, uid)
+	if err == nil && isAdmin {
+		role = "admin"
+	}
+
+	log.Info("token is valid", slog.String("uid", uid.String()), slog.String("email", user.Email))
+
+	// Возвращаем все три параметра
+	return uid, user.Email, role, nil
 }

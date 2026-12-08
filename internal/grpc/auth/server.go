@@ -21,7 +21,7 @@ type Auth interface {
 	Login(ctx context.Context, email string, password string, appID int32) (token string, err error)
 	RegisterNewUser(ctx context.Context, email string, password string) (userID uuid.UUID, err error)
 	IsAdmin(ctx context.Context, userID uuid.UUID) (bool, error)
-	ValidateToken(ctx context.Context, tokenString string) (userID uuid.UUID, err error)
+	ValidateToken(ctx context.Context, tokenString string) (userID uuid.UUID, email string, role string, err error)
 }
 
 type serverAPI struct {
@@ -118,20 +118,19 @@ func (s *serverAPI) ValidateToken(ctx context.Context,
 	req *Autorization_servise.ValidateTokenRequest,
 ) (*Autorization_servise.ValidateTokenResponse, error) {
 
-	// 1. Валидация входных данных
 	if req.GetToken() == "" {
 		return nil, status.Error(codes.InvalidArgument, "token is required")
 	}
 
-	// 2. Вызов сервиса (теперь передаем только токен)
-	userUUID, err := s.auth.ValidateToken(ctx, req.GetToken())
+	// s.auth теперь соответствует новому интерфейсу Auth
+	userUUID, email, role, err := s.auth.ValidateToken(ctx, req.GetToken())
 	if err != nil {
-		// Если токен протух или подпись кривая, возвращаем стандартную ошибку gRPC Unauthenticated
 		return nil, status.Error(codes.Unauthenticated, "invalid or expired token")
 	}
 
-	// 3. Формируем успешный ответ для фронтенда
 	return &Autorization_servise.ValidateTokenResponse{
-		UserId: userUUID.String(), // Возвращаем UUID пользователя текстом
+		UserId: userUUID.String(),
+		Email:  email, // <-- Теперь генерируется из обновленного прото-файла
+		Role:   role,  // <-- Теперь генерируется из обновленного прото-файла
 	}, nil
 }

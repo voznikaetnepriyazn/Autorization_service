@@ -9,7 +9,8 @@ require (
 	github.com/ilyakaznacheev/cleanenv v1.5.0
 	github.com/joho/godotenv v1.5.1
 	github.com/lib/pq v1.12.3
-	github.com/voznikaetnepriyazn/Autorization-proto v0.0.0-20260529163606-80c9c7e2a342
+	github.com/voznikaetnepriyazn/Authorization-proto v0.0.0-20260605172620-2de6adeb648e
+	buf.build/go/protovalidate v1.4.1
 	golang.org/x/crypto v0.49.0
 	google.golang.org/grpc v1.79.3
 )
@@ -26,3 +27,4 @@ require (
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 	olympos.io/encoding/edn v0.0.0-20201019073823-d3554ca0b0a3 // indirect
 )
+
